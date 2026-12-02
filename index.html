@@ -17,6 +17,10 @@
   button:disabled{background:#bbb;cursor:not-allowed}
   button.sec{background:#e8eaed;color:#333}
   input{width:100%;padding:12px;font-size:17px;border:1px solid #ccc;border-radius:10px;margin-top:10px}
+  .gm{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .gm input{margin-top:0;flex:1;min-width:0}
+  .gm span{font-size:17px;color:#555;white-space:nowrap}
+  .lbl{font-size:14px;color:#555;margin-top:14px}
   .err{color:#d93025;margin-top:8px;min-height:20px}
   .ok{font-size:24px;text-align:center;color:#188038;font-weight:700;margin:20px 0}
   .btns{display:flex;gap:10px}
@@ -50,7 +54,13 @@
   <!-- 登記 -->
   <div id="reg" class="hidden">
     <h2>登記項目:<span id="regItem"></span></h2>
-    <input id="name" placeholder="請輸入姓名" maxlength="100" autocomplete="name">
+    <div class="lbl">姓名</div>
+    <input id="name" placeholder="請輸入姓名" maxlength="100" autocomplete="name" style="margin-top:6px">
+    <div class="lbl">Gmail 帳號</div>
+    <div class="gm">
+      <input id="gid" placeholder="帳號" maxlength="30" autocomplete="off" autocapitalize="none" inputmode="email">
+      <span>@gmail.com</span>
+    </div>
     <div class="err" id="rErr"></div>
     <button id="submit">登記</button>
   </div>
@@ -64,7 +74,6 @@
 <script>
 // ★ 部署 Apps Script 網頁應用程式後,把網址貼在這裡
 const API_URL = 'https://script.google.com/macros/s/AKfycbwfzDzBxeNYpgj3rAcf6LVJXeeB9zlz5M0DVigr6fJV1szZdXOWPsdqfNni9lCDG16gRg/exec';
-
 
 let cfg = null, offset = 0, verifiedAnswer = '';
 const $ = id => document.getElementById(id);
@@ -94,17 +103,12 @@ async function load(){
 function tick(){
   if(!cfg) return;
   const t = now(), btn = $('enter');
-  if(cfg.start && t < cfg.start){
-    $('startCd').textContent = '倒數 ' + cd(cfg.start - t);
-    btn.disabled = true; btn.textContent = '進入登記';
-  } else $('startCd').textContent = '已開始';
-  if(cfg.end && t > cfg.end){
-    $('endCd').textContent = '已結束';
-    btn.disabled = true; btn.textContent = '已截止';
-  } else if(cfg.end){
-    $('endCd').textContent = '倒數 ' + cd(cfg.end - t);
-    if(!cfg.start || t >= cfg.start){ btn.disabled = false; btn.textContent = '進入登記'; }
-  } else if(!cfg.start || t >= cfg.start){ btn.disabled = false; }
+  const notStarted = cfg.start && t < cfg.start;
+  const ended = cfg.end && t > cfg.end;
+  $('startCd').textContent = notStarted ? '倒數 ' + cd(cfg.start - t) : '已開始';
+  $('endCd').textContent = ended ? '已結束' : (cfg.end ? '倒數 ' + cd(cfg.end - t) : '');
+  if(ended){ btn.disabled = true; btn.textContent = '已截止'; }
+  else { btn.textContent = '進入登記'; btn.disabled = !!notStarted; }
 }
 
 $('enter').onclick = () => {
@@ -137,13 +141,15 @@ function goReg(){ $('regItem').textContent = cfg.item; $('rErr').textContent='';
 
 $('submit').onclick = async () => {
   const name = $('name').value.trim();
+  const gid = $('gid').value.trim().toLowerCase().replace(/@gmail\.com$/,'');
   if(!name){ $('rErr').textContent = '請輸入姓名'; return; }
+  if(!/^[a-z0-9.]{6,30}$/.test(gid)){ $('rErr').textContent = 'Gmail 帳號格式不正確(只需輸入 @ 前面的部分)'; return; }
   $('submit').disabled = true; $('rErr').textContent = '送出中…';
   try{
     const r = await fetch(API_URL, {
       method:'POST',
       headers:{'Content-Type':'text/plain;charset=utf-8'}, // 避免 CORS 預檢
-      body: JSON.stringify({name, answer: verifiedAnswer})
+      body: JSON.stringify({name, gmail: gid, answer: verifiedAnswer})
     });
     const j = await r.json();
     if(j.ok) show('done');
