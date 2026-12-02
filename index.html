@@ -4,27 +4,105 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>登記系統</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
+  :root{
+    --bg:#060912; --panel:rgba(14,20,36,.82); --line:rgba(0,229,255,.28);
+    --cyan:#00e5ff; --violet:#8b5cf6; --text:#e6f1ff; --mute:#7f93b2;
+    --ok:#39ff9c; --bad:#ff4d6d;
+    --mono:"Orbitron",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#f3f5f9;color:#222;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
-  .card{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);padding:28px;max-width:480px;width:100%}
-  h2{margin:0 0 6px;font-size:18px;color:#666;font-weight:500}
-  .item{font-size:26px;font-weight:700;margin:0 0 20px;word-break:break-word}
-  .row{margin:10px 0;font-size:16px}
-  .row b{display:block;color:#555;font-size:14px}
-  .cd{font-variant-numeric:tabular-nums;color:#1a73e8;font-weight:600}
-  button{width:100%;padding:14px;border:0;border-radius:10px;font-size:17px;background:#1a73e8;color:#fff;cursor:pointer;margin-top:12px}
-  button:disabled{background:#bbb;cursor:not-allowed}
-  button.sec{background:#e8eaed;color:#333}
-  input{width:100%;padding:12px;font-size:17px;border:1px solid #ccc;border-radius:10px;margin-top:10px}
-  .gm{display:flex;align-items:center;gap:8px;margin-top:10px}
+  html,body{margin:0}
+  body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px;
+    font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    color:var(--text); background:var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(139,92,246,.22), transparent 60%),
+      radial-gradient(800px 500px at 100% 110%, rgba(0,229,255,.16), transparent 60%),
+      linear-gradient(rgba(0,229,255,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.05) 1px, transparent 1px);
+    background-size:auto,auto,36px 36px,36px 36px;
+  }
+  .card{
+    position:relative; width:100%; max-width:520px; padding:28px 24px 26px;
+    background:var(--panel); backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:18px;
+    box-shadow:0 0 0 1px rgba(139,92,246,.12), 0 0 40px rgba(0,229,255,.12), 0 20px 50px rgba(0,0,0,.5);
+  }
+  /* 四角裝飾 */
+  .card::before,.card::after{content:"";position:absolute;width:22px;height:22px;border:2px solid var(--cyan);opacity:.9;pointer-events:none}
+  .card::before{top:-1px;left:-1px;border-right:0;border-bottom:0;border-top-left-radius:18px}
+  .card::after{bottom:-1px;right:-1px;border-left:0;border-top:0;border-bottom-right-radius:18px}
+
+  .chip{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--cyan);margin-bottom:14px}
+  .chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+
+  h2{margin:0 0 6px;font-size:15px;color:var(--mute);font-weight:500;letter-spacing:.08em}
+  .item{
+    font-size:28px;font-weight:800;margin:0 0 22px;word-break:break-word;line-height:1.25;
+    background:linear-gradient(90deg,#fff,var(--cyan) 60%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 12px rgba(0,229,255,.35));
+  }
+
+  .row{margin:14px 0;padding:14px;border:1px solid rgba(127,147,178,.2);border-radius:12px;background:rgba(6,9,18,.5)}
+  .row .lab{font-size:13px;color:var(--mute);letter-spacing:.1em}
+  .row .when{font-size:15px;margin:3px 0 10px;color:var(--text)}
+  .cdwrap{display:flex;gap:8px}
+  .blk{flex:1;text-align:center;padding:8px 0 6px;border-radius:10px;
+       background:linear-gradient(180deg,rgba(0,229,255,.10),rgba(139,92,246,.08));
+       border:1px solid rgba(0,229,255,.25)}
+  .blk b{display:block;font-family:var(--mono);font-weight:700;font-size:26px;line-height:1.1;color:var(--cyan);
+         text-shadow:0 0 12px rgba(0,229,255,.7);font-variant-numeric:tabular-nums}
+  .blk small{font-size:11px;color:var(--mute);letter-spacing:.15em}
+  .badge{display:inline-block;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:.1em}
+  .badge.go{color:var(--ok);border:1px solid rgba(57,255,156,.5);background:rgba(57,255,156,.08);box-shadow:0 0 14px rgba(57,255,156,.2)}
+  .badge.end{color:var(--bad);border:1px solid rgba(255,77,109,.5);background:rgba(255,77,109,.08)}
+  .badge.na{color:var(--mute);border:1px solid rgba(127,147,178,.4)}
+
+  button{
+    width:100%;padding:15px;border:0;border-radius:12px;font-size:17px;font-weight:700;letter-spacing:.12em;
+    color:#04121a;cursor:pointer;margin-top:14px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));
+    box-shadow:0 0 22px rgba(0,229,255,.45);transition:transform .15s, box-shadow .15s, filter .15s;
+  }
+  button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 32px rgba(0,229,255,.7)}
+  button:active:not(:disabled){transform:translateY(0)}
+  button:disabled{background:#1b2336;color:#5b6b86;box-shadow:none;cursor:not-allowed}
+  button.closed:disabled{background:#2a1520;color:#ff7b92;border:1px solid rgba(255,77,109,.4)}
+  button.sec{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}
+  button.sec:hover:not(:disabled){box-shadow:0 0 16px rgba(0,229,255,.3)}
+
+  input{
+    width:100%;padding:13px 14px;font-size:17px;color:var(--text);
+    background:rgba(6,9,18,.7);border:1px solid rgba(127,147,178,.35);border-radius:10px;margin-top:8px;outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input::placeholder{color:#4f6280}
+  input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.18),0 0 18px rgba(0,229,255,.25)}
+  .gm{display:flex;align-items:center;gap:8px;margin-top:8px}
   .gm input{margin-top:0;flex:1;min-width:0}
-  .gm span{font-size:17px;color:#555;white-space:nowrap}
-  .lbl{font-size:14px;color:#555;margin-top:14px}
-  .err{color:#d93025;margin-top:8px;min-height:20px}
-  .ok{font-size:24px;text-align:center;color:#188038;font-weight:700;margin:20px 0}
+  .gm span{font-family:var(--mono);font-size:14px;color:var(--cyan);white-space:nowrap}
+  .lbl{font-size:13px;color:var(--mute);letter-spacing:.1em;margin-top:16px}
+  .err{color:var(--bad);margin-top:10px;min-height:20px;font-size:14px}
   .btns{display:flex;gap:10px}
+  .btns button{margin-top:6px}
+  .qtext{font-size:21px;font-weight:600;margin:6px 0 4px;line-height:1.5}
+
+  .okwrap{text-align:center;padding:14px 0 6px}
+  .okwrap svg{width:92px;height:92px;filter:drop-shadow(0 0 14px rgba(57,255,156,.7))}
+  .okwrap circle{fill:none;stroke:var(--ok);stroke-width:3;stroke-dasharray:210;stroke-dashoffset:210;animation:draw .7s ease forwards}
+  .okwrap path{fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:draw .5s .6s ease forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .okwrap p{font-size:26px;font-weight:800;color:var(--ok);margin:14px 0 0;letter-spacing:.15em;text-shadow:0 0 16px rgba(57,255,156,.5)}
+
   .hidden{display:none}
+  @media (max-width:380px){ .blk b{font-size:21px} .item{font-size:24px} }
 </style>
 </head>
 <body>
@@ -32,17 +110,27 @@
 
   <!-- 首頁 -->
   <div id="home">
+    <div class="chip"><i></i>REGISTRATION</div>
     <h2>這次要登記的項目是</h2>
     <p class="item" id="item">載入中…</p>
-    <div class="row"><b>開始登記時間</b><span id="startT">-</span><br><span class="cd" id="startCd"></span></div>
-    <div class="row"><b>結束登記時間</b><span id="endT">-</span><br><span class="cd" id="endCd"></span></div>
+    <div class="row">
+      <div class="lab">開始登記時間</div>
+      <div class="when" id="startT">-</div>
+      <div id="startCd"></div>
+    </div>
+    <div class="row">
+      <div class="lab">結束登記時間</div>
+      <div class="when" id="endT">-</div>
+      <div id="endCd"></div>
+    </div>
     <button id="enter" disabled>進入登記</button>
   </div>
 
   <!-- 問答 -->
   <div id="quiz" class="hidden">
+    <div class="chip"><i></i>VERIFY</div>
     <h2 id="qTitle">請回答問題</h2>
-    <p class="item" id="qText" style="font-size:20px"></p>
+    <p class="qtext" id="qText"></p>
     <input id="qAns" class="hidden" placeholder="請輸入答案" autocomplete="off">
     <div class="err" id="qErr"></div>
     <div class="btns">
@@ -53,9 +141,11 @@
 
   <!-- 登記 -->
   <div id="reg" class="hidden">
-    <h2>登記項目:<span id="regItem"></span></h2>
+    <div class="chip"><i></i>REGISTER</div>
+    <h2>登記項目</h2>
+    <p class="item" id="regItem" style="font-size:22px;margin-bottom:6px"></p>
     <div class="lbl">姓名</div>
-    <input id="name" placeholder="請輸入姓名" maxlength="100" autocomplete="name" style="margin-top:6px">
+    <input id="name" placeholder="請輸入姓名" maxlength="100" autocomplete="name">
     <div class="lbl">Gmail 帳號</div>
     <div class="gm">
       <input id="gid" placeholder="帳號" maxlength="30" autocomplete="off" autocapitalize="none" inputmode="email">
@@ -67,26 +157,33 @@
 
   <!-- 完成 -->
   <div id="done" class="hidden">
-    <div class="ok">送出登記</div>
+    <div class="okwrap">
+      <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="33"/><path d="M25 41 L36 52 L56 29"/></svg>
+      <p>送出登記</p>
+    </div>
   </div>
 </div>
 
 <script>
 // ★ 部署 Apps Script 網頁應用程式後,把網址貼在這裡
-const API_URL = 'https://script.google.com/macros/s/AKfycbwfzDzBxeNYpgj3rAcf6LVJXeeB9zlz5M0DVigr6fJV1szZdXOWPsdqfNni9lCDG16gRg/exec';
+const API_URL = 'https://script.google.com/macros/s/請貼上你的部署ID/exec';
 
 let cfg = null, offset = 0, verifiedAnswer = '';
 const $ = id => document.getElementById(id);
 const show = id => ['home','quiz','reg','done'].forEach(x => $(x).classList.toggle('hidden', x !== id));
 const now = () => Date.now() + offset;
 const fmt = ms => ms ? new Date(ms).toLocaleString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'}) : '未設定';
-function cd(ms){
+const p2 = n => String(n).padStart(2,'0');
+
+function blocks(ms){
   let s = Math.max(0, Math.floor(ms/1000));
   const d = Math.floor(s/86400); s%=86400;
   const h = Math.floor(s/3600); s%=3600;
   const m = Math.floor(s/60); s%=60;
-  return (d?d+' 天 ':'') + [h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+  const b = (v,l) => `<div class="blk"><b>${p2(v)}</b><small>${l}</small></div>`;
+  return `<div class="cdwrap">${b(d,'天')}${b(h,'時')}${b(m,'分')}${b(s,'秒')}</div>`;
 }
+const badge = (cls,txt) => `<span class="badge ${cls}">${txt}</span>`;
 
 async function load(){
   try{
@@ -105,10 +202,12 @@ function tick(){
   const t = now(), btn = $('enter');
   const notStarted = cfg.start && t < cfg.start;
   const ended = cfg.end && t > cfg.end;
-  $('startCd').textContent = notStarted ? '倒數 ' + cd(cfg.start - t) : '已開始';
-  $('endCd').textContent = ended ? '已結束' : (cfg.end ? '倒數 ' + cd(cfg.end - t) : '');
-  if(ended){ btn.disabled = true; btn.textContent = '已截止'; }
-  else { btn.textContent = '進入登記'; btn.disabled = !!notStarted; }
+  $('startCd').innerHTML = notStarted ? blocks(cfg.start - t)
+                         : (cfg.start ? badge('go','● 已開始') : badge('na','未設定'));
+  $('endCd').innerHTML = ended ? badge('end','■ 已結束')
+                       : (cfg.end ? blocks(cfg.end - t) : badge('na','未設定'));
+  if(ended){ btn.disabled = true; btn.textContent = '已截止'; btn.classList.add('closed'); }
+  else { btn.classList.remove('closed'); btn.textContent = '進入登記'; btn.disabled = !!notStarted; }
 }
 
 $('enter').onclick = () => {
@@ -118,6 +217,7 @@ $('enter').onclick = () => {
     $('qText').textContent = cfg.question;
     $('qAns').classList.remove('hidden');
     $('qYes').textContent = '確認';
+    $('qNo').textContent = '返回';
   } else {
     $('qTitle').textContent = '';
     $('qText').textContent = '你確定要進入登記嗎?';
