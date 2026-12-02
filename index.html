@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登記系統</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#f3f5f9;color:#222;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
+  .card{background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.08);padding:28px;max-width:480px;width:100%}
+  h2{margin:0 0 6px;font-size:18px;color:#666;font-weight:500}
+  .item{font-size:26px;font-weight:700;margin:0 0 20px;word-break:break-word}
+  .row{margin:10px 0;font-size:16px}
+  .row b{display:block;color:#555;font-size:14px}
+  .cd{font-variant-numeric:tabular-nums;color:#1a73e8;font-weight:600}
+  button{width:100%;padding:14px;border:0;border-radius:10px;font-size:17px;background:#1a73e8;color:#fff;cursor:pointer;margin-top:12px}
+  button:disabled{background:#bbb;cursor:not-allowed}
+  button.sec{background:#e8eaed;color:#333}
+  input{width:100%;padding:12px;font-size:17px;border:1px solid #ccc;border-radius:10px;margin-top:10px}
+  .err{color:#d93025;margin-top:8px;min-height:20px}
+  .ok{font-size:24px;text-align:center;color:#188038;font-weight:700;margin:20px 0}
+  .btns{display:flex;gap:10px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 首頁 -->
+  <div id="home">
+    <h2>這次要登記的項目是</h2>
+    <p class="item" id="item">載入中…</p>
+    <div class="row"><b>開始登記時間</b><span id="startT">-</span><br><span class="cd" id="startCd"></span></div>
+    <div class="row"><b>結束登記時間</b><span id="endT">-</span><br><span class="cd" id="endCd"></span></div>
+    <button id="enter" disabled>進入登記</button>
+  </div>
+
+  <!-- 問答 -->
+  <div id="quiz" class="hidden">
+    <h2 id="qTitle">請回答問題</h2>
+    <p class="item" id="qText" style="font-size:20px"></p>
+    <input id="qAns" class="hidden" placeholder="請輸入答案" autocomplete="off">
+    <div class="err" id="qErr"></div>
+    <div class="btns">
+      <button class="sec" id="qNo">否 / 返回</button>
+      <button id="qYes">是 / 確認</button>
+    </div>
+  </div>
+
+  <!-- 登記 -->
+  <div id="reg" class="hidden">
+    <h2>登記項目:<span id="regItem"></span></h2>
+    <input id="name" placeholder="請輸入姓名" maxlength="100" autocomplete="name">
+    <div class="err" id="rErr"></div>
+    <button id="submit">登記</button>
+  </div>
+
+  <!-- 完成 -->
+  <div id="done" class="hidden">
+    <div class="ok">送出登記</div>
+  </div>
+</div>
+
+<script>
+// ★ 部署 Apps Script 網頁應用程式後,把網址貼在這裡
+const API_URL = 'https://script.google.com/macros/s/AKfycbwfzDzBxeNYpgj3rAcf6LVJXeeB9zlz5M0DVigr6fJV1szZdXOWPsdqfNni9lCDG16gRg/exec';
+
+
+let cfg = null, offset = 0, verifiedAnswer = '';
+const $ = id => document.getElementById(id);
+const show = id => ['home','quiz','reg','done'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+const now = () => Date.now() + offset;
+const fmt = ms => ms ? new Date(ms).toLocaleString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'}) : '未設定';
+function cd(ms){
+  let s = Math.max(0, Math.floor(ms/1000));
+  const d = Math.floor(s/86400); s%=86400;
+  const h = Math.floor(s/3600); s%=3600;
+  const m = Math.floor(s/60); s%=60;
+  return (d?d+' 天 ':'') + [h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+}
+
+async function load(){
+  try{
+    const r = await fetch(API_URL + '?action=config');
+    cfg = await r.json();
+    offset = cfg.now - Date.now();
+    $('item').textContent = cfg.item || '(未設定)';
+    $('startT').textContent = fmt(cfg.start);
+    $('endT').textContent = fmt(cfg.end);
+    tick(); setInterval(tick, 1000);
+  }catch(e){ $('item').textContent = '無法載入資料,請稍後重試'; }
+}
+
+function tick(){
+  if(!cfg) return;
+  const t = now(), btn = $('enter');
+  if(cfg.start && t < cfg.start){
+    $('startCd').textContent = '倒數 ' + cd(cfg.start - t);
+    btn.disabled = true; btn.textContent = '進入登記';
+  } else $('startCd').textContent = '已開始';
+  if(cfg.end && t > cfg.end){
+    $('endCd').textContent = '已結束';
+    btn.disabled = true; btn.textContent = '已截止';
+  } else if(cfg.end){
+    $('endCd').textContent = '倒數 ' + cd(cfg.end - t);
+    if(!cfg.start || t >= cfg.start){ btn.disabled = false; btn.textContent = '進入登記'; }
+  } else if(!cfg.start || t >= cfg.start){ btn.disabled = false; }
+}
+
+$('enter').onclick = () => {
+  $('qErr').textContent = ''; $('qAns').value = '';
+  if(cfg.question){
+    $('qTitle').textContent = '請回答問題';
+    $('qText').textContent = cfg.question;
+    $('qAns').classList.remove('hidden');
+    $('qYes').textContent = '確認';
+  } else {
+    $('qTitle').textContent = '';
+    $('qText').textContent = '你確定要進入登記嗎?';
+    $('qAns').classList.add('hidden');
+    $('qYes').textContent = '是';
+    $('qNo').textContent = '否';
+  }
+  show('quiz');
+};
+$('qNo').onclick = () => show('home');
+$('qYes').onclick = async () => {
+  if(!cfg.question){ verifiedAnswer=''; return goReg(); }
+  const a = $('qAns').value.trim();
+  $('qErr').textContent = '驗證中…';
+  try{
+    const r = await (await fetch(API_URL + '?action=verify&answer=' + encodeURIComponent(a))).json();
+    if(r.ok){ verifiedAnswer = a; goReg(); } else $('qErr').textContent = '答案不正確,請再試一次';
+  }catch(e){ $('qErr').textContent = '連線失敗,請重試'; }
+};
+function goReg(){ $('regItem').textContent = cfg.item; $('rErr').textContent=''; show('reg'); }
+
+$('submit').onclick = async () => {
+  const name = $('name').value.trim();
+  if(!name){ $('rErr').textContent = '請輸入姓名'; return; }
+  $('submit').disabled = true; $('rErr').textContent = '送出中…';
+  try{
+    const r = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, // 避免 CORS 預檢
+      body: JSON.stringify({name, answer: verifiedAnswer})
+    });
+    const j = await r.json();
+    if(j.ok) show('done');
+    else { $('rErr').textContent = j.error || '送出失敗'; $('submit').disabled = false; }
+  }catch(e){ $('rErr').textContent = '連線失敗,請重試'; $('submit').disabled = false; }
+};
+load();
+</script>
+</body>
+</html>
